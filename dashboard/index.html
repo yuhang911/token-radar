@@ -1,0 +1,143 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Token Radar — pre-token protocols ranked by implied value</title>
+<meta name="description" content="Token Radar ranks pre-token DeFi protocols by implied value from a single DefiLlama snapshot, with a farm plan for every protocol.">
+<link rel="stylesheet" href="app.css">
+</head>
+<body>
+<a class="skip" href="#board-panel">Skip to the board</a>
+<div class="shell">
+  <header class="top">
+    <div class="brand">
+      <span class="mark" aria-hidden="true"></span>
+      <div>
+        <p class="brand-name">TOKEN RADAR</p>
+        <h1>Which pre-token protocol is worth farming next?</h1>
+        <p class="lede">One snapshot, one model, every protocol scored the same way — ranked by implied value, with a concrete farm plan for each.</p>
+      </div>
+    </div>
+    <dl class="top-meta">
+      <div><dt>Snapshot</dt><dd id="meta-date">—</dd></div>
+      <div><dt>Source</dt><dd>DefiLlama protocol index</dd></div>
+      <div><dt>Model</dt><dd id="meta-model">—</dd></div>
+      <div><dt>Watchlist floor</dt><dd id="meta-floor">—</dd></div>
+    </dl>
+  </header>
+
+  <section class="stats" aria-label="Snapshot coverage">
+    <div class="stat"><b id="stat-watch">—</b><span>watchlist protocols covered</span></div>
+    <div class="stat"><b id="stat-board">—</b><span>pre-token rows scored</span></div>
+    <div class="stat"><b id="stat-early">—</b><span>early rows below the floor</span></div>
+    <div class="stat"><b id="stat-live">—</b><span>live-token protocols set aside</span></div>
+    <div class="stat"><b id="stat-top">—</b><span>top implied value</span></div>
+  </section>
+
+  <section class="model-strip" aria-label="The model in plain words">
+    <h2>How the ranking works</h2>
+    <p><strong>Implied value = TVL × its category multiple</strong> — the median mcap/TVL of live-token protocols in the protocol&rsquo;s own category (at least 5 comps), or the <span class="num" data-model="base_multiple">—</span> fallback — adjusted up or down by the protocol&rsquo;s 7-day TVL growth, by how long it has run with no token, and by a small capped boost for each extra chain it runs on. Older, growing, multi-chain protocols score higher; the full formula and every input are in <a href="#methodology">Methodology</a> below, and each row&rsquo;s detail view shows its own numbers.</p>
+    <p class="formula" id="formula-line">implied = round( TVL × category multiple × growth multiplier × maturity multiplier × chain multiplier )</p>
+  </section>
+
+  <section class="controls" aria-label="Board filters">
+    <div class="field grow">
+      <label for="q">Search</label>
+      <input type="search" id="q" placeholder="Name or slug — try “steakhouse”" autocomplete="off">
+    </div>
+    <div class="field">
+      <label for="category">Category</label>
+      <select id="category"><option value="all">All categories</option></select>
+    </div>
+    <div class="field">
+      <label for="chain">Chain</label>
+      <select id="chain"><option value="all">All chains</option></select>
+    </div>
+    <div class="field">
+      <label for="min-tvl">Min TVL (USD)</label>
+      <input type="number" id="min-tvl" min="0" step="1000000" placeholder="e.g. 100000000">
+    </div>
+    <div class="field">
+      <label id="view-label">Token status</label>
+      <div class="tabs" role="group" aria-labelledby="view-label">
+        <button type="button" id="tab-pre" aria-pressed="true">Pre-token</button>
+        <button type="button" id="tab-live" aria-pressed="false">Live token</button>
+      </div>
+    </div>
+    <button type="button" class="button" id="reset">Reset filters</button>
+    <p class="count" id="count" role="status">Loading…</p>
+  </section>
+
+  <main id="board-panel" class="panel" tabindex="-1">
+    <div class="table-wrap">
+      <table id="board-table">
+        <caption id="board-caption">Pre-token protocols, strongest implied value first. Select a row for its model breakdown and farm plan.</caption>
+        <thead id="board-head"></thead>
+        <tbody id="board-body"></tbody>
+      </table>
+    </div>
+    <div class="empty" id="board-empty" hidden>
+      <h2>No protocol matches that filter</h2>
+      <p>Clear the search, lower the minimum TVL, or pick another category or chain.</p>
+      <button type="button" class="button primary" id="clear-filters">Clear filters</button>
+    </div>
+  </main>
+
+  <section class="panel live-panel" aria-labelledby="live-title">
+    <div class="section-head">
+      <h2 id="live-title">Live tokens — the market&rsquo;s own values</h2>
+      <p>These protocols already trade. Their market caps are real market values, <strong>not</strong> implied values, so they are never mixed into the pre-token ranking. Shown below are the largest by market cap.</p>
+    </div>
+    <div class="table-wrap">
+      <table id="live-table">
+        <caption>Live-token protocols by market cap, with TVL for comparison.</caption>
+        <thead><tr>
+          <th scope="col">Protocol</th><th scope="col">Category</th><th scope="col">TVL</th>
+          <th scope="col">7d</th><th scope="col">Market cap</th><th scope="col">Mcap / TVL</th>
+        </tr></thead>
+        <tbody id="live-body"></tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="panel method" id="methodology" aria-labelledby="method-title">
+    <h2 id="method-title">Methodology</h2>
+    <div class="method-grid">
+      <div>
+        <h3>The formula</h3>
+        <p class="formula" id="formula-full">implied = round( TVL × category multiple × growth multiplier × maturity multiplier × chain multiplier )</p>
+        <ul>
+          <li><strong>Base:</strong> TVL × the protocol&rsquo;s category multiple — the median mcap/TVL of live-token protocols in its category (at least 5 comps); a category with too few comps takes the fallback <span class="num" data-model="base_multiple">—</span>. Multiples are clamped to 0.03 … 0.80.</li>
+          <li><strong>Growth multiplier:</strong> 1 + (7-day TVL change, clamped to <span class="num" data-model="growth_floor">—</span>% … <span class="num" data-model="growth_cap">—</span>%, ÷ 100) × <span class="num" data-model="growth_weight">—</span>.</li>
+          <li><strong>Maturity multiplier:</strong> <span class="num" data-model="maturity_floor">—</span> + min(age in days, <span class="num" data-model="maturity_days">—</span>) ÷ <span class="num" data-model="maturity_days">—</span> × <span class="num" data-model="maturity_range">—</span>. Age is days since first listing; unknown age counts as <span class="num" data-model="unknown_age_days">—</span> days.</li>
+          <li><strong>Chain multiplier:</strong> 1 + <span class="num" data-model="chain_step">—</span> per chain beyond the first, counting at most <span class="num" data-model="chain_max_extra">—</span> extra chains.</li>
+          <li>Implied value is rounded and floored at $1. The same function scores every row — no protocol is special-cased.</li>
+        </ul>
+      </div>
+      <div>
+        <h3>The snapshot</h3>
+        <p>Snapshot date <strong id="method-date">—</strong>, from the DefiLlama protocol index. <strong id="method-total">—</strong>. The watchlist is every protocol with at least <strong id="method-floor">—</strong> of TVL that records no token; the early radar adds pre-token protocols below that floor, by TVL. Exchanges and versioned pools are excluded from ranking.</p>
+        <h3>Read this honestly</h3>
+        <ul>
+          <li>Implied value is this entry&rsquo;s own model claim, not a price, a valuation, or a promise of a token or an airdrop.</li>
+          <li>&ldquo;Records no token&rdquo; means the snapshot entry lists no market cap, no CoinGecko id and no symbol. It is not proof that no token exists.</li>
+          <li>Farm plans are generic steps derived from each protocol&rsquo;s category, chains, TVL and age. They are not financial advice; check the protocol&rsquo;s own pages before depositing anything.</li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <footer class="foot">
+    <p>Token Radar · model <span id="foot-model">—</span> · snapshot <span id="foot-date">—</span> · all figures from the snapshot data file; nothing is fetched from the network.</p>
+  </footer>
+</div>
+
+<dialog class="detail" id="detail" aria-labelledby="detail-title">
+  <div id="detail-body"></div>
+</dialog>
+
+<script src="../data.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
